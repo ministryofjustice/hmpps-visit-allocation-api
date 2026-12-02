@@ -13,6 +13,7 @@ import uk.gov.justice.digital.hmpps.visitallocationapi.enums.RefundEventType
 import uk.gov.justice.digital.hmpps.visitallocationapi.enums.TelemetryEventType
 import uk.gov.justice.digital.hmpps.visitallocationapi.enums.VisitOrderStatus
 import uk.gov.justice.digital.hmpps.visitallocationapi.enums.VisitOrderType
+import uk.gov.justice.digital.hmpps.visitallocationapi.model.entity.ChangeLog
 import uk.gov.justice.digital.hmpps.visitallocationapi.model.entity.PrisonerDetails
 import uk.gov.justice.digital.hmpps.visitallocationapi.utils.VisitOrdersUtil
 import java.time.LocalDate
@@ -40,10 +41,7 @@ class PrisonerVisitOrderRefundService(
     val dpsPrisonerDetails = prisonerDetailsService.getPrisonerDetailsWithLock(visit.prisonerId)
       ?: prisonerDetailsService.createPrisonerDetails(visit.prisonerId, LocalDate.now().minusDays(14), null)
 
-    val allocationRefundedExists = when (refundEventType) {
-      RefundEventType.VISIT_CANCELLATION -> visitOrderHistoryService.allocationRefundedByVisitCancelledExists(dpsPrisonerDetails.prisonerId, visit.reference)
-      RefundEventType.VISIT_COMPLETION -> visitOrderHistoryService.allocationRefundedByVisitCompletedExists(dpsPrisonerDetails.prisonerId, visit.reference)
-    }
+    val allocationRefundedExists = doesVisitAllocationRefundedExistForRefundType(dpsPrisonerDetails, visit, refundEventType)
 
     if (allocationRefundedExists) {
       LOG.info("Duplicate request to refund a visit order for visit ${refundEventType.desc}, (${visit.reference}) for prisoner ${dpsPrisonerDetails.prisonerId}. Exiting early.")
@@ -113,14 +111,13 @@ class PrisonerVisitOrderRefundService(
     }
 
     visitOrderHistoryService.logAllocationRefundedByVisitEvent(dpsPrisonerDetails, visit.reference, visitOrderTypeUsed.name, refundEventType)
-    val changeLog = when (refundEventType) {
-      RefundEventType.VISIT_CANCELLATION -> changeLogService.createLogAllocationRefundedByVisitCancelled(dpsPrisonerDetails, visit.reference)
-      RefundEventType.VISIT_COMPLETION -> changeLogService.createLogAllocationRefundedByVisitCompleted(dpsPrisonerDetails, visit.reference)
-    }
+    val changeLog = getVisitAllocationRefundChangeLogForRefundType(dpsPrisonerDetails, visit, refundEventType)
     dpsPrisonerDetails.changeLogs.add(changeLog)
 
+    val telemetryEventType = getVisitAllocationTelemetryEventForRefundType(refundEventType)
+
     telemetryClientService.trackEvent(
-      TelemetryEventType.VO_REFUNDED_AFTER_VISIT_CANCELLATION,
+      telemetryEventType,
       mapOf(
         "visitReference" to visit.reference,
         "prisonerId" to visit.prisonerId,
@@ -131,4 +128,19 @@ class PrisonerVisitOrderRefundService(
   }
 
   private fun hasPrisonerReachedVoCap(dpsPrisonerDetails: PrisonerDetails): Boolean = dpsPrisonerDetails.visitOrders.count { it.type == VisitOrderType.VO && it.status in listOf(VisitOrderStatus.AVAILABLE, VisitOrderStatus.ACCUMULATED) } >= maxAccumulatedVisitOrders
+
+  private fun doesVisitAllocationRefundedExistForRefundType(dpsPrisonerDetails: PrisonerDetails, visit: VisitDto, refundEventType: RefundEventType): Boolean = when (refundEventType) {
+    RefundEventType.VISIT_CANCELLATION -> visitOrderHistoryService.allocationRefundedByVisitCancelledExists(dpsPrisonerDetails.prisonerId, visit.reference)
+    RefundEventType.VISIT_COMPLETION -> visitOrderHistoryService.allocationRefundedByVisitCompletedExists(dpsPrisonerDetails.prisonerId, visit.reference)
+  }
+
+  private fun getVisitAllocationRefundChangeLogForRefundType(dpsPrisonerDetails: PrisonerDetails, visit: VisitDto, refundEventType: RefundEventType): ChangeLog = when (refundEventType) {
+    RefundEventType.VISIT_CANCELLATION -> changeLogService.createLogAllocationRefundedByVisitCancelled(dpsPrisonerDetails, visit.reference)
+    RefundEventType.VISIT_COMPLETION -> changeLogService.createLogAllocationRefundedByVisitCompleted(dpsPrisonerDetails, visit.reference)
+  }
+
+  private fun getVisitAllocationTelemetryEventForRefundType(refundEventType: RefundEventType): TelemetryEventType = when (refundEventType) {
+    RefundEventType.VISIT_CANCELLATION -> TelemetryEventType.VO_REFUNDED_AFTER_VISIT_CANCELLATION
+    RefundEventType.VISIT_COMPLETION -> TelemetryEventType.VO_REFUNDED_AFTER_VISIT_COMPLETION
+  }
 }
