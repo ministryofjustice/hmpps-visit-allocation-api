@@ -814,7 +814,7 @@ class DomainEventsVisitCompletedTest : EventsIntegrationTestBase() {
     // refund VO - is set to false
     val domainEvent = createDomainEventJson(
       DomainEventType.VISIT_COMPLETED_EVENT_TYPE.value,
-      createVisitCompletedAdditionalInformationJson(visitReference, refundVo = false),
+      createVisitCompletedAdditionalInformationJson(visitReference, voRefund = false),
     )
 
     val publishRequest = createDomainEventPublishRequest(DomainEventType.VISIT_COMPLETED_EVENT_TYPE.value, domainEvent)

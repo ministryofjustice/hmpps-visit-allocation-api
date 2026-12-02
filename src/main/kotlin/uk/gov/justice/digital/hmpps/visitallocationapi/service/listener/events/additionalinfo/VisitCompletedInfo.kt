@@ -8,5 +8,5 @@ data class VisitCompletedInfo(
 
   val visitType: String? = null,
 
-  val refundVo: Boolean,
+  val voRefund: Boolean,
 )

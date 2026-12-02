@@ -32,7 +32,7 @@ class VisitCompletedEventHandler(
       return
     }
 
-    if (!additionalInfo.refundVo) {
+    if (!additionalInfo.voRefund) {
       LOG.info("Refund VO flag for visit - {} is false, skipping processing", additionalInfo.reference)
       return
     }
