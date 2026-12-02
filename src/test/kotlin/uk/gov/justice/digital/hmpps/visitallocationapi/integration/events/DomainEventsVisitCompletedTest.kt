@@ -33,6 +33,8 @@ import uk.gov.justice.digital.hmpps.visitallocationapi.model.entity.ChangeLog
 import uk.gov.justice.digital.hmpps.visitallocationapi.model.entity.NegativeVisitOrder
 import uk.gov.justice.digital.hmpps.visitallocationapi.model.entity.PrisonerDetails
 import uk.gov.justice.digital.hmpps.visitallocationapi.model.entity.VisitOrder
+import uk.gov.justice.digital.hmpps.visitallocationapi.model.entity.VisitOrderHistory
+import uk.gov.justice.digital.hmpps.visitallocationapi.model.entity.VisitOrderHistoryAttributes
 import uk.gov.justice.hmpps.sqs.countMessagesOnQueue
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -838,5 +840,80 @@ class DomainEventsVisitCompletedTest : EventsIntegrationTestBase() {
 
     val visitOrderHistoryList = visitOrderHistoryRepository.findAll()
     assertThat(visitOrderHistoryList.size).isEqualTo(0)
+  }
+
+  @Test
+  fun `when domain event visit completed is raised for an already refunded visit then no processing occurs`() {
+    // Given
+    val visitReference = "ab-cd-ef-gh"
+    val prisonId = "HEI"
+    val prisonerId = "AA123456"
+
+    val visit = createVisitDto(visitReference, prisonerId, prisonId)
+
+    var dpsPrisoner = PrisonerDetails(prisonerId = prisonerId, lastVoAllocatedDate = LocalDate.now(), LocalDate.now())
+
+    dpsPrisoner.visitOrders.add(
+      VisitOrder(
+        type = VisitOrderType.VO,
+        status = VisitOrderStatus.USED,
+        createdTimestamp = LocalDateTime.now().minusDays(1),
+        visitReference = visitReference,
+        prisoner = dpsPrisoner,
+      ),
+    )
+
+    dpsPrisoner.changeLogs.add(
+      ChangeLog(
+        changeTimestamp = LocalDateTime.now().minusSeconds(1),
+        changeType = ChangeLogType.ALLOCATION_REFUNDED_BY_VISIT_CANCELLED,
+        changeSource = ChangeLogSource.SYSTEM,
+        userId = "SYSTEM",
+        comment = "allocated refunded as $visitReference cancelled",
+        prisoner = dpsPrisoner,
+        visitOrderBalance = 2,
+        privilegedVisitOrderBalance = 1,
+        reference = UUID.randomUUID(),
+      ),
+    )
+    dpsPrisoner = prisonerDetailsRepository.saveAndFlush(dpsPrisoner)
+
+    // this record will not be returned as it is before fromDate
+    val visitOrderHistory = VisitOrderHistory(prisoner = dpsPrisoner, type = VisitOrderHistoryType.ALLOCATION_REFUNDED_BY_VISIT_COMPLETED, voBalance = 1, pvoBalance = 3, userName = "SYSTEM", createdTimestamp = LocalDateTime.now().minusDays(31))
+
+    visitOrderHistoryRepository.save(visitOrderHistory)
+
+    val visitOrderHistory1Attribute1 = VisitOrderHistoryAttributes(visitOrderHistory = visitOrderHistory, attributeType = VISIT_REFERENCE, attributeValue = visitReference)
+
+    visitOrderHistory.visitOrderHistoryAttributes.add(visitOrderHistory1Attribute1)
+    visitOrderHistoryRepository.save(visitOrderHistory)
+
+    val domainEvent = createDomainEventJson(
+      DomainEventType.VISIT_COMPLETED_EVENT_TYPE.value,
+      createVisitCompletedAdditionalInformationJson(visitReference, true),
+    )
+    val publishRequest = createDomainEventPublishRequest(DomainEventType.VISIT_COMPLETED_EVENT_TYPE.value, domainEvent)
+
+    // And
+    prisonerSearchMockServer.stubGetPrisonerById(prisonerId = prisonerId, createPrisonerDto(prisonerId = prisonerId, prisonId = prisonId, inOutStatus = "IN", convictedStatus = "Convicted"))
+    visitSchedulerMockServer.stubGetVisitByReference(visitReference, visit)
+    prisonApiMockServer.stubGetPrisonEnabledForDps(prisonId, true)
+
+    // When
+    awsSnsClient.publish(publishRequest).get()
+
+    await untilAsserted { verify(domainEventListenerSpy, times(1)).processMessage(any()) }
+    await untilAsserted { verify(domainEventListenerServiceSpy, times(1)).handleMessage(any()) }
+    await untilAsserted { verify(prisonerVisitOrderRefundService, times(1)).processPrisonerVisitOrderRefund(any(), anyOrNull(), any()) }
+    await untilAsserted { verify(changeLogService, times(0)).createLogAllocationRefundedByVisitCompleted(any(), any()) }
+    await untilAsserted { verify(snsService, times(0)).sendPrisonAllocationAdjustmentCreatedEvent(any()) }
+
+    await untilCallTo { domainEventsSqsClient.countMessagesOnQueue(domainEventsQueueUrl).get() } matches { it == 0 }
+
+    val visitOrders = visitOrderRepository.findAll()
+    assertThat(visitOrders.size).isEqualTo(1)
+
+    val visitOrderHistoryList = visitOrderHistoryRepository.findAll()
+    assertThat(visitOrderHistoryList.size).isEqualTo(1)
   }
 }
