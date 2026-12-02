@@ -228,6 +228,15 @@ abstract class EventsIntegrationTestBase {
     return createAdditionalInformationJson(jsonValues)
   }
 
+  fun createVisitCompletedAdditionalInformationJson(visitReference: String, refundVo: Boolean): String {
+    val jsonValues = HashMap<String, String>()
+
+    jsonValues["reference"] = visitReference
+    jsonValues["refundVo"] = refundVo.toString()
+
+    return createAdditionalInformationJson(jsonValues)
+  }
+
   fun createPrisonerReceivedAdditionalInformationJson(prisonerId: String, prisonId: String, reason: PrisonerReceivedReasonType): String {
     val jsonValues = HashMap<String, String>()
 

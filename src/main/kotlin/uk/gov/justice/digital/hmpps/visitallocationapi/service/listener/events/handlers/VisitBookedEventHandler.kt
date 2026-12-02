@@ -5,24 +5,20 @@ import org.slf4j.LoggerFactory
 import org.springframework.beans.factory.annotation.Qualifier
 import org.springframework.stereotype.Service
 import tools.jackson.databind.ObjectMapper
-import uk.gov.justice.digital.hmpps.visitallocationapi.clients.PrisonerSearchClient
-import uk.gov.justice.digital.hmpps.visitallocationapi.clients.VisitSchedulerClient
-import uk.gov.justice.digital.hmpps.visitallocationapi.dto.visit.scheduler.SessionTemplateVisitOrderRestrictionType
-import uk.gov.justice.digital.hmpps.visitallocationapi.dto.visit.scheduler.VisitDto
 import uk.gov.justice.digital.hmpps.visitallocationapi.service.ChangeLogService
 import uk.gov.justice.digital.hmpps.visitallocationapi.service.PrisonService
 import uk.gov.justice.digital.hmpps.visitallocationapi.service.PrisonerVisitOrderUsageService
 import uk.gov.justice.digital.hmpps.visitallocationapi.service.SnsService
 import uk.gov.justice.digital.hmpps.visitallocationapi.service.listener.events.DomainEvent
 import uk.gov.justice.digital.hmpps.visitallocationapi.service.listener.events.additionalinfo.VisitBookedInfo
+import uk.gov.justice.digital.hmpps.visitallocationapi.utils.VisitEventHandlerUtil
 
 @Service
 class VisitBookedEventHandler(
   @param:Qualifier("objectMapper")
   private val objectMapper: ObjectMapper,
   private val prisonService: PrisonService,
-  private val visitSchedulerClient: VisitSchedulerClient,
-  private val prisonerSearchClient: PrisonerSearchClient,
+  private val visitEventHandlerUtil: VisitEventHandlerUtil,
   private val prisonerVisitOrderUsageService: PrisonerVisitOrderUsageService,
   private val snsService: SnsService,
   private val changeLogService: ChangeLogService,
@@ -43,14 +39,14 @@ class VisitBookedEventHandler(
     }
 
     LOG.info("Getting visit using reference - ${additionalInfo.reference}")
-    val visit = visitSchedulerClient.getVisitByReference(additionalInfo.reference)
-    val prisoner = prisonerSearchClient.getPrisonerById(visit.prisonerId)
+    val visit = visitEventHandlerUtil.getVisitByReference(additionalInfo.reference)
+    val prisoner = visitEventHandlerUtil.getPrisonerById(visit.prisonerId)
 
     if (prisonService.getPrisonEnabledForDpsByCode(prisoner.prisonId)) {
       LOG.info("Prisoner ${prisoner.prisonerId} is in ${prisoner.prisonId} which is enabled for DPS, processing event")
 
       if (prisoner.convictedStatus == CONVICTED) {
-        val visitOrderRestriction = getVisitOrderRestriction(visit)
+        val visitOrderRestriction = visitEventHandlerUtil.getVisitOrderRestriction(visit)
         val changeLogReference = prisonerVisitOrderUsageService.processPrisonerVisitOrderUsage(visit, visitOrderRestriction)
         if (changeLogReference != null) {
           val changeLog = changeLogService.findChangeLogForPrisonerByReference(prisoner.prisonerId, changeLogReference)
@@ -65,7 +61,4 @@ class VisitBookedEventHandler(
       LOG.info("Prison ${prisoner.prisonId} is not enabled for DPS, skipping processing")
     }
   }
-
-  private fun getVisitOrderRestriction(visit: VisitDto): SessionTemplateVisitOrderRestrictionType? = visit.sessionTemplateReference
-    ?.let { sessionTemplateReference -> visitSchedulerClient.getSessionTemplateByReference(sessionTemplateReference).visitOrderRestriction }
 }

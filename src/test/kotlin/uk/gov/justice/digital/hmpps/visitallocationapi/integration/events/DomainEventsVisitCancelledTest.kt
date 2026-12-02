@@ -19,6 +19,7 @@ import uk.gov.justice.digital.hmpps.visitallocationapi.dto.visit.scheduler.Sessi
 import uk.gov.justice.digital.hmpps.visitallocationapi.enums.ChangeLogType
 import uk.gov.justice.digital.hmpps.visitallocationapi.enums.DomainEventType
 import uk.gov.justice.digital.hmpps.visitallocationapi.enums.NegativeVisitOrderStatus
+import uk.gov.justice.digital.hmpps.visitallocationapi.enums.RefundEventType
 import uk.gov.justice.digital.hmpps.visitallocationapi.enums.VisitOrderHistoryAttributeType.VISIT_ORDER_TYPE_USED
 import uk.gov.justice.digital.hmpps.visitallocationapi.enums.VisitOrderHistoryAttributeType.VISIT_REFERENCE
 import uk.gov.justice.digital.hmpps.visitallocationapi.enums.VisitOrderHistoryType
@@ -92,7 +93,7 @@ class DomainEventsVisitCancelledTest : EventsIntegrationTestBase() {
     // Then (first to spy verify calls twice, because at the end of the processing, we raise an event on the same queue which is read but ignored).
     await untilAsserted { verify(domainEventListenerSpy, times(2)).processMessage(any()) }
     await untilAsserted { verify(domainEventListenerServiceSpy, times(2)).handleMessage(any()) }
-    await untilAsserted { verify(prisonerVisitOrderRefundService, times(1)).processPrisonerVisitOrderRefund(any(), anyOrNull()) }
+    await untilAsserted { verify(prisonerVisitOrderRefundService, times(1)).processPrisonerVisitOrderRefund(any(), anyOrNull(), any()) }
     await untilAsserted { verify(changeLogService, times(1)).createLogAllocationRefundedByVisitCancelled(any(), any()) }
     await untilAsserted { verify(snsService, times(1)).sendPrisonAllocationAdjustmentCreatedEvent(any()) }
 
@@ -148,7 +149,7 @@ class DomainEventsVisitCancelledTest : EventsIntegrationTestBase() {
     // Then
     await untilAsserted { verify(domainEventListenerSpy, times(1)).processMessage(any()) }
     await untilAsserted { verify(domainEventListenerServiceSpy, times(1)).handleMessage(any()) }
-    await untilAsserted { verify(prisonerVisitOrderRefundService, times(1)).processPrisonerVisitOrderRefund(any(), eq(SessionTemplateVisitOrderRestrictionType.NONE)) }
+    await untilAsserted { verify(prisonerVisitOrderRefundService, times(1)).processPrisonerVisitOrderRefund(any(), eq(SessionTemplateVisitOrderRestrictionType.NONE), eq(RefundEventType.VISIT_CANCELLATION)) }
     await untilAsserted { verify(changeLogService, times(0)).createLogAllocationRefundedByVisitCancelled(any(), any()) }
     await untilAsserted { verify(snsService, times(0)).sendPrisonAllocationAdjustmentCreatedEvent(any()) }
 
@@ -192,7 +193,7 @@ class DomainEventsVisitCancelledTest : EventsIntegrationTestBase() {
 
     // Then
     await untilAsserted { verify(domainEventListenerSpy, times(2)).processMessage(any()) }
-    await untilAsserted { verify(prisonerVisitOrderRefundService, times(2)).processPrisonerVisitOrderRefund(any(), eq(SessionTemplateVisitOrderRestrictionType.NONE)) }
+    await untilAsserted { verify(prisonerVisitOrderRefundService, times(2)).processPrisonerVisitOrderRefund(any(), eq(SessionTemplateVisitOrderRestrictionType.NONE), eq(RefundEventType.VISIT_CANCELLATION)) }
     await untilAsserted { verify(changeLogService, times(0)).createLogAllocationRefundedByVisitCancelled(any(), any()) }
     await untilAsserted { verify(snsService, times(0)).sendPrisonAllocationAdjustmentCreatedEvent(any()) }
     await untilCallTo { domainEventsSqsClient.countMessagesOnQueue(domainEventsQueueUrl).get() } matches { it == 0 }
@@ -228,7 +229,7 @@ class DomainEventsVisitCancelledTest : EventsIntegrationTestBase() {
     // Then
     await untilCallTo { domainEventsSqsClient.countMessagesOnQueue(domainEventsQueueUrl).get() } matches { it == 0 }
     await untilCallTo { domainEventsSqsDlqClient!!.countMessagesOnQueue(domainEventsDlqUrl!!).get() } matches { it == 1 }
-    verify(prisonerVisitOrderRefundService, times(0)).processPrisonerVisitOrderRefund(any(), anyOrNull())
+    verify(prisonerVisitOrderRefundService, times(0)).processPrisonerVisitOrderRefund(any(), anyOrNull(), any())
     assertThat(visitOrderHistoryRepository.findAll()).isEmpty()
   }
 
@@ -284,7 +285,7 @@ class DomainEventsVisitCancelledTest : EventsIntegrationTestBase() {
     // Then (first to spy verify calls twice, because at the end of the processing, we raise an event on the same queue which is read but ignored).
     await untilAsserted { verify(domainEventListenerSpy, times(2)).processMessage(any()) }
     await untilAsserted { verify(domainEventListenerServiceSpy, times(2)).handleMessage(any()) }
-    await untilAsserted { verify(prisonerVisitOrderRefundService, times(1)).processPrisonerVisitOrderRefund(any(), anyOrNull()) }
+    await untilAsserted { verify(prisonerVisitOrderRefundService, times(1)).processPrisonerVisitOrderRefund(any(), anyOrNull(), any()) }
     await untilAsserted { verify(changeLogService, times(1)).createLogAllocationRefundedByVisitCancelled(any(), any()) }
     await untilAsserted { verify(snsService, times(1)).sendPrisonAllocationAdjustmentCreatedEvent(any()) }
 
@@ -364,7 +365,7 @@ class DomainEventsVisitCancelledTest : EventsIntegrationTestBase() {
     // Then (first to spy verify calls twice, because at the end of the processing, we raise an event on the same queue which is read but ignored).
     await untilAsserted { verify(domainEventListenerSpy, times(2)).processMessage(any()) }
     await untilAsserted { verify(domainEventListenerServiceSpy, times(2)).handleMessage(any()) }
-    await untilAsserted { verify(prisonerVisitOrderRefundService, times(1)).processPrisonerVisitOrderRefund(any(), anyOrNull()) }
+    await untilAsserted { verify(prisonerVisitOrderRefundService, times(1)).processPrisonerVisitOrderRefund(any(), anyOrNull(), any()) }
     await untilAsserted { verify(changeLogService, times(1)).createLogAllocationRefundedByVisitCancelled(any(), any()) }
     await untilAsserted { verify(snsService, times(1)).sendPrisonAllocationAdjustmentCreatedEvent(any()) }
 
@@ -414,7 +415,7 @@ class DomainEventsVisitCancelledTest : EventsIntegrationTestBase() {
     // Then (first to spy verify calls twice, because at the end of the processing, we raise an event on the same queue which is read but ignored).
     await untilAsserted { verify(domainEventListenerSpy, times(2)).processMessage(any()) }
     await untilAsserted { verify(domainEventListenerServiceSpy, times(2)).handleMessage(any()) }
-    await untilAsserted { verify(prisonerVisitOrderRefundService, times(1)).processPrisonerVisitOrderRefund(any(), anyOrNull()) }
+    await untilAsserted { verify(prisonerVisitOrderRefundService, times(1)).processPrisonerVisitOrderRefund(any(), anyOrNull(), any()) }
     await untilAsserted { verify(changeLogService, times(1)).createLogAllocationRefundedByVisitCancelled(any(), any()) }
     await untilAsserted { verify(snsService, times(1)).sendPrisonAllocationAdjustmentCreatedEvent(any()) }
 
@@ -595,7 +596,7 @@ class DomainEventsVisitCancelledTest : EventsIntegrationTestBase() {
     // Then (first to spy verify calls twice, because at the end of the processing, we raise an event on the same queue which is read but ignored).
     await untilAsserted { verify(domainEventListenerSpy, times(1)).processMessage(any()) }
     await untilAsserted { verify(domainEventListenerServiceSpy, times(1)).handleMessage(any()) }
-    await untilAsserted { verify(prisonerVisitOrderRefundService, times(0)).processPrisonerVisitOrderRefund(any(), anyOrNull()) }
+    await untilAsserted { verify(prisonerVisitOrderRefundService, times(0)).processPrisonerVisitOrderRefund(any(), anyOrNull(), any()) }
     await untilAsserted { verify(changeLogService, times(0)).createLogAllocationRefundedByVisitCancelled(any(), any()) }
     await untilAsserted { verify(snsService, times(0)).sendPrisonAllocationAdjustmentCreatedEvent(any()) }
 
@@ -649,7 +650,7 @@ class DomainEventsVisitCancelledTest : EventsIntegrationTestBase() {
     // Then (first to spy verify calls twice, because at the end of the processing, we raise an event on the same queue which is read but ignored).
     await untilAsserted { verify(domainEventListenerSpy, times(1)).processMessage(any()) }
     await untilAsserted { verify(domainEventListenerServiceSpy, times(1)).handleMessage(any()) }
-    await untilAsserted { verify(prisonerVisitOrderRefundService, times(1)).processPrisonerVisitOrderRefund(any(), anyOrNull()) }
+    await untilAsserted { verify(prisonerVisitOrderRefundService, times(1)).processPrisonerVisitOrderRefund(any(), anyOrNull(), any()) }
     await untilAsserted { verify(changeLogService, times(0)).createLogAllocationRefundedByVisitCancelled(any(), any()) }
     await untilAsserted { verify(snsService, times(0)).sendPrisonAllocationAdjustmentCreatedEvent(any()) }
 
@@ -691,7 +692,7 @@ class DomainEventsVisitCancelledTest : EventsIntegrationTestBase() {
 
     await untilAsserted { verify(domainEventListenerSpy, times(1)).processMessage(any()) }
     await untilAsserted { verify(domainEventListenerServiceSpy, times(1)).handleMessage(any()) }
-    await untilAsserted { verify(prisonerVisitOrderRefundService, times(0)).processPrisonerVisitOrderRefund(any(), anyOrNull()) }
+    await untilAsserted { verify(prisonerVisitOrderRefundService, times(0)).processPrisonerVisitOrderRefund(any(), anyOrNull(), any()) }
     await untilAsserted { verify(changeLogService, times(0)).createLogAllocationRefundedByVisitCancelled(any(), any()) }
     await untilAsserted { verify(snsService, times(0)).sendPrisonAllocationAdjustmentCreatedEvent(any()) }
 
@@ -729,7 +730,7 @@ class DomainEventsVisitCancelledTest : EventsIntegrationTestBase() {
 
     await untilAsserted { verify(domainEventListenerSpy, times(1)).processMessage(any()) }
     await untilAsserted { verify(domainEventListenerServiceSpy, times(1)).handleMessage(any()) }
-    await untilAsserted { verify(prisonerVisitOrderRefundService, times(0)).processPrisonerVisitOrderRefund(any(), anyOrNull()) }
+    await untilAsserted { verify(prisonerVisitOrderRefundService, times(0)).processPrisonerVisitOrderRefund(any(), anyOrNull(), any()) }
     await untilAsserted { verify(changeLogService, times(0)).createLogAllocationRefundedByVisitCancelled(any(), any()) }
     await untilAsserted { verify(snsService, times(0)).sendPrisonAllocationAdjustmentCreatedEvent(any()) }
 

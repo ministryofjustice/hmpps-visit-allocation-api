@@ -16,6 +16,7 @@ import uk.gov.justice.digital.hmpps.visitallocationapi.dto.prisoner.search.Priso
 import uk.gov.justice.digital.hmpps.visitallocationapi.dto.visit.scheduler.VisitDto
 import uk.gov.justice.digital.hmpps.visitallocationapi.enums.DomainEventType
 import uk.gov.justice.digital.hmpps.visitallocationapi.enums.DomainEventType.VISIT_BOOKED_EVENT_TYPE
+import uk.gov.justice.digital.hmpps.visitallocationapi.enums.RefundEventType
 import uk.gov.justice.digital.hmpps.visitallocationapi.integration.TestObjectMapper
 import uk.gov.justice.digital.hmpps.visitallocationapi.model.entity.ChangeLog
 import uk.gov.justice.digital.hmpps.visitallocationapi.service.ChangeLogService
@@ -29,6 +30,8 @@ import uk.gov.justice.digital.hmpps.visitallocationapi.service.listener.events.S
 import uk.gov.justice.digital.hmpps.visitallocationapi.service.listener.events.handlers.DomainEventHandlerRegistry
 import uk.gov.justice.digital.hmpps.visitallocationapi.service.listener.events.handlers.VisitBookedEventHandler
 import uk.gov.justice.digital.hmpps.visitallocationapi.service.listener.events.handlers.VisitCancelledEventHandler
+import uk.gov.justice.digital.hmpps.visitallocationapi.service.listener.events.handlers.VisitCompletedEventHandler
+import uk.gov.justice.digital.hmpps.visitallocationapi.utils.VisitEventHandlerUtil
 import java.util.UUID
 import java.util.concurrent.TimeUnit
 
@@ -61,31 +64,39 @@ class VisitDomainEventsTest {
   @BeforeEach
   fun setUp() {
     val mapper = TestObjectMapper.mapper
+    val visitEventHandlerUtil = VisitEventHandlerUtil(visitSchedulerClient, prisonerSearchClient, refundService, snsService, changeLogService)
+
     val registry = DomainEventHandlerRegistry(
       mock(),
       mock(),
-      VisitBookedEventHandler(mapper, prisonService, visitSchedulerClient, prisonerSearchClient, usageService, snsService, changeLogService),
-      VisitCancelledEventHandler(mapper, prisonService, visitSchedulerClient, prisonerSearchClient, refundService, snsService, changeLogService),
+      VisitBookedEventHandler(mapper, prisonService, visitEventHandlerUtil, usageService, snsService, changeLogService),
+      VisitCancelledEventHandler(mapper, prisonService, visitEventHandlerUtil),
+      VisitCompletedEventHandler(mapper, prisonService, visitEventHandlerUtil),
     )
     listener = DomainEventListener(DomainEventListenerService(registry), mapper, true)
   }
 
   @ParameterizedTest
-  @EnumSource(DomainEventType::class, names = ["VISIT_BOOKED_EVENT_TYPE", "VISIT_CANCELLED_EVENT_TYPE"])
+  @EnumSource(DomainEventType::class, names = ["VISIT_BOOKED_EVENT_TYPE", "VISIT_CANCELLED_EVENT_TYPE", "VISIT_COMPLETED_EVENT_TYPE"])
   fun `video events are acknowledged without downstream calls or allocation side effects`(eventType: DomainEventType) {
-    consume(eventType, "SOCIAL_VIDEO")
+    val visitType = "SOCIAL_VIDEO"
 
+    if (eventType == DomainEventType.VISIT_COMPLETED_EVENT_TYPE) {
+      consume(eventType, visitType, refundVo = true)
+    } else {
+      consume(eventType, visitType)
+    }
     verifyNoInteractions(visitSchedulerClient, prisonerSearchClient, prisonService, usageService, refundService, changeLogService, snsService)
   }
 
   @ParameterizedTest
-  @EnumSource(DomainEventType::class, names = ["VISIT_BOOKED_EVENT_TYPE", "VISIT_CANCELLED_EVENT_TYPE"])
+  @EnumSource(DomainEventType::class, names = ["VISIT_BOOKED_EVENT_TYPE", "VISIT_CANCELLED_EVENT_TYPE", "VISIT_COMPLETED_EVENT_TYPE"])
   fun `explicit social events retain allocation processing`(eventType: DomainEventType) {
     assertAllocationProcessing(eventType, "SOCIAL")
   }
 
   @ParameterizedTest
-  @EnumSource(DomainEventType::class, names = ["VISIT_BOOKED_EVENT_TYPE", "VISIT_CANCELLED_EVENT_TYPE"])
+  @EnumSource(DomainEventType::class, names = ["VISIT_BOOKED_EVENT_TYPE", "VISIT_CANCELLED_EVENT_TYPE", "VISIT_COMPLETED_EVENT_TYPE"])
   fun `legacy events without visit type retain allocation processing`(eventType: DomainEventType) {
     assertAllocationProcessing(eventType, null)
   }
@@ -93,6 +104,16 @@ class VisitDomainEventsTest {
   private fun assertAllocationProcessing(eventType: DomainEventType, visitType: String?) {
     val changeLogReference = UUID.randomUUID()
     val changeLog = mock<ChangeLog>()
+    val refundType = when (eventType) {
+      DomainEventType.VISIT_CANCELLED_EVENT_TYPE -> {
+        RefundEventType.VISIT_CANCELLATION
+      }
+      DomainEventType.VISIT_COMPLETED_EVENT_TYPE -> {
+        RefundEventType.VISIT_COMPLETION
+      }
+      else -> null
+    }
+
     whenever(visitSchedulerClient.getVisitByReference(visit.reference)).thenReturn(visit)
     whenever(prisonerSearchClient.getPrisonerById(visit.prisonerId)).thenReturn(
       PrisonerDto(visit.prisonerId, visit.prisonCode, "IN", visit.prisonCode, "Convicted"),
@@ -102,27 +123,36 @@ class VisitDomainEventsTest {
     if (eventType == VISIT_BOOKED_EVENT_TYPE) {
       whenever(usageService.processPrisonerVisitOrderUsage(visit, null)).thenReturn(changeLogReference)
     } else {
-      whenever(refundService.processPrisonerVisitOrderRefund(visit, null)).thenReturn(changeLogReference)
+      whenever(refundService.processPrisonerVisitOrderRefund(visit, null, refundType!!)).thenReturn(changeLogReference)
     }
 
-    consume(eventType, visitType)
+    if (eventType == DomainEventType.VISIT_COMPLETED_EVENT_TYPE) {
+      consume(eventType, visitType, refundVo = true)
+    } else {
+      consume(eventType, visitType)
+    }
 
     if (eventType == VISIT_BOOKED_EVENT_TYPE) {
       verify(usageService).processPrisonerVisitOrderUsage(visit, null)
       verifyNoInteractions(refundService)
     } else {
-      verify(refundService).processPrisonerVisitOrderRefund(visit, null)
+      verify(refundService).processPrisonerVisitOrderRefund(visit, null, refundType!!)
       verifyNoInteractions(usageService)
     }
     verify(changeLogService).findChangeLogForPrisonerByReference(visit.prisonerId, changeLogReference)
     verify(snsService).sendPrisonAllocationAdjustmentCreatedEvent(changeLog)
   }
 
-  private fun consume(eventType: DomainEventType, visitType: String?) {
+  private fun consume(eventType: DomainEventType, visitType: String?, refundVo: Boolean? = null) {
     val additionalInformation = mutableMapOf<String, Any>("reference" to visit.reference, "eventAuditId" to 123)
     if (visitType != null) {
       additionalInformation["visitType"] = visitType
     }
+
+    if (refundVo != null) {
+      additionalInformation["refundVo"] = refundVo
+    }
+
     val message = TestObjectMapper.mapper.writeValueAsString(
       mapOf("eventType" to eventType.value, "additionalInformation" to additionalInformation),
     )

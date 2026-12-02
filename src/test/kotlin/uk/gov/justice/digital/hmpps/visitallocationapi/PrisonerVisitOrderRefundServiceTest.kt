@@ -15,6 +15,7 @@ import org.mockito.kotlin.whenever
 import uk.gov.justice.digital.hmpps.visitallocationapi.dto.visit.scheduler.SessionTemplateVisitOrderRestrictionType
 import uk.gov.justice.digital.hmpps.visitallocationapi.dto.visit.scheduler.VisitDto
 import uk.gov.justice.digital.hmpps.visitallocationapi.enums.ChangeLogType
+import uk.gov.justice.digital.hmpps.visitallocationapi.enums.RefundEventType
 import uk.gov.justice.digital.hmpps.visitallocationapi.enums.TelemetryEventType
 import uk.gov.justice.digital.hmpps.visitallocationapi.enums.VisitOrderStatus
 import uk.gov.justice.digital.hmpps.visitallocationapi.enums.VisitOrderType
@@ -94,10 +95,10 @@ class PrisonerVisitOrderRefundServiceTest {
     whenever(changeLogService.createLogAllocationRefundedByVisitCancelled(dpsPrisoner, visitReference)).thenReturn(changeLog)
 
     // Begin test
-    prisonerVisitOrderRefundService.processPrisonerVisitOrderRefund(visit)
+    prisonerVisitOrderRefundService.processPrisonerVisitOrderRefund(visit, refundEventType = RefundEventType.VISIT_CANCELLATION)
 
     // THEN
-    verify(visitOrderHistoryService).logAllocationRefundedByVisitCancelled(dpsPrisoner, visitReference, VisitOrderType.PVO.name)
+    verify(visitOrderHistoryService).logAllocationRefundedByVisitEvent(dpsPrisoner, visitReference, VisitOrderType.PVO.name, RefundEventType.VISIT_CANCELLATION)
     verify(changeLogService).createLogAllocationRefundedByVisitCancelled(dpsPrisoner, visitReference)
     verify(telemetryClientService).trackEvent(eq(TelemetryEventType.VO_REFUNDED_AFTER_VISIT_CANCELLATION), anyMap())
   }
@@ -124,11 +125,11 @@ class PrisonerVisitOrderRefundServiceTest {
     whenever(prisonerDetailsService.getPrisonerDetailsWithLock(prisonerId)).thenReturn(dpsPrisoner)
 
     // WHEN
-    val changeLogReference = prisonerVisitOrderRefundService.processPrisonerVisitOrderRefund(visit)
+    val changeLogReference = prisonerVisitOrderRefundService.processPrisonerVisitOrderRefund(visit, refundEventType = RefundEventType.VISIT_CANCELLATION)
 
     // THEN
     assertThat(changeLogReference).isNull()
-    verify(visitOrderHistoryService).logAllocationRefundedByVisitCancelled(dpsPrisoner, visitReference, VisitOrderType.VO.name)
+    verify(visitOrderHistoryService).logAllocationRefundedByVisitEvent(dpsPrisoner, visitReference, VisitOrderType.VO.name, RefundEventType.VISIT_CANCELLATION)
     verifyNoInteractions(changeLogService, telemetryClientService)
   }
 
@@ -143,11 +144,11 @@ class PrisonerVisitOrderRefundServiceTest {
     whenever(prisonerDetailsService.getPrisonerDetailsWithLock(prisonerId)).thenReturn(dpsPrisoner)
 
     // WHEN
-    val changeLogReference = prisonerVisitOrderRefundService.processPrisonerVisitOrderRefund(visit, SessionTemplateVisitOrderRestrictionType.NONE)
+    val changeLogReference = prisonerVisitOrderRefundService.processPrisonerVisitOrderRefund(visit, SessionTemplateVisitOrderRestrictionType.NONE, RefundEventType.VISIT_CANCELLATION)
 
     // THEN
     assertThat(changeLogReference).isNull()
-    verify(visitOrderHistoryService).logAllocationRefundedByVisitCancelled(dpsPrisoner, visitReference, "NONE")
+    verify(visitOrderHistoryService).logAllocationRefundedByVisitEvent(dpsPrisoner, visitReference, "NONE", RefundEventType.VISIT_CANCELLATION)
     verifyNoInteractions(changeLogService, telemetryClientService)
   }
 
@@ -163,12 +164,12 @@ class PrisonerVisitOrderRefundServiceTest {
     whenever(visitOrderHistoryService.allocationRefundedByVisitCancelledExists(prisonerId, visitReference)).thenReturn(true)
 
     // WHEN
-    val changeLogReference = prisonerVisitOrderRefundService.processPrisonerVisitOrderRefund(visit, SessionTemplateVisitOrderRestrictionType.NONE)
+    val changeLogReference = prisonerVisitOrderRefundService.processPrisonerVisitOrderRefund(visit, SessionTemplateVisitOrderRestrictionType.NONE, RefundEventType.VISIT_CANCELLATION)
 
     // THEN
     assertThat(changeLogReference).isNull()
     verify(visitOrderHistoryService).allocationRefundedByVisitCancelledExists(prisonerId, visitReference)
-    verify(visitOrderHistoryService, never()).logAllocationRefundedByVisitCancelled(dpsPrisoner, visitReference, "NONE")
+    verify(visitOrderHistoryService, never()).logAllocationRefundedByVisitEvent(dpsPrisoner, visitReference, "NONE", RefundEventType.VISIT_CANCELLATION)
     verifyNoInteractions(changeLogService, telemetryClientService)
   }
 
@@ -191,14 +192,14 @@ class PrisonerVisitOrderRefundServiceTest {
     whenever(visitOrderHistoryService.allocationRefundedByVisitCancelledExists(prisonerId, visitReference)).thenReturn(true)
 
     // WHEN
-    val changeLogReference = prisonerVisitOrderRefundService.processPrisonerVisitOrderRefund(visit)
+    val changeLogReference = prisonerVisitOrderRefundService.processPrisonerVisitOrderRefund(visit, refundEventType = RefundEventType.VISIT_CANCELLATION)
 
     // THEN
     assertThat(changeLogReference).isNull()
     assertThat(usedVisitOrder.status).isEqualTo(VisitOrderStatus.USED)
     assertThat(usedVisitOrder.visitReference).isEqualTo(visitReference)
     verify(visitOrderHistoryService).allocationRefundedByVisitCancelledExists(prisonerId, visitReference)
-    verify(visitOrderHistoryService, never()).logAllocationRefundedByVisitCancelled(dpsPrisoner, visitReference, VisitOrderType.VO.name)
+    verify(visitOrderHistoryService, never()).logAllocationRefundedByVisitEvent(dpsPrisoner, visitReference, VisitOrderType.VO.name, RefundEventType.VISIT_CANCELLATION)
     verifyNoInteractions(changeLogService, telemetryClientService)
   }
 

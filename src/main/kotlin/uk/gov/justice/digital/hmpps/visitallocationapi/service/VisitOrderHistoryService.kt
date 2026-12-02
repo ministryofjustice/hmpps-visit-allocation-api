@@ -13,6 +13,7 @@ import uk.gov.justice.digital.hmpps.visitallocationapi.enums.AllocationBatchProc
 import uk.gov.justice.digital.hmpps.visitallocationapi.enums.AllocationBatchProcessType.ALLOCATION
 import uk.gov.justice.digital.hmpps.visitallocationapi.enums.AllocationBatchProcessType.EXPIRATION
 import uk.gov.justice.digital.hmpps.visitallocationapi.enums.DomainEventType
+import uk.gov.justice.digital.hmpps.visitallocationapi.enums.RefundEventType
 import uk.gov.justice.digital.hmpps.visitallocationapi.enums.VisitOrderHistoryAttributeType
 import uk.gov.justice.digital.hmpps.visitallocationapi.enums.VisitOrderHistoryType
 import uk.gov.justice.digital.hmpps.visitallocationapi.enums.VisitOrderType
@@ -49,6 +50,13 @@ class VisitOrderHistoryService(
   fun allocationRefundedByVisitCancelledExists(prisonerId: String, visitReference: String): Boolean = visitOrderHistoryRepository.existsByPrisonerIdAndTypeAndVisitReferenceAttribute(
     prisonerId = prisonerId,
     visitOrderHistoryType = VisitOrderHistoryType.ALLOCATION_REFUNDED_BY_VISIT_CANCELLED,
+    attributeType = VisitOrderHistoryAttributeType.VISIT_REFERENCE,
+    visitReference = visitReference,
+  )
+
+  fun allocationRefundedByVisitCompletedExists(prisonerId: String, visitReference: String): Boolean = visitOrderHistoryRepository.existsByPrisonerIdAndTypeAndVisitReferenceAttribute(
+    prisonerId = prisonerId,
+    visitOrderHistoryType = VisitOrderHistoryType.ALLOCATION_REFUNDED_BY_VISIT_COMPLETED,
     attributeType = VisitOrderHistoryAttributeType.VISIT_REFERENCE,
     visitReference = visitReference,
   )
@@ -119,8 +127,18 @@ class VisitOrderHistoryService(
     )
   }
 
-  fun logAllocationRefundedByVisitCancelled(dpsPrisoner: PrisonerDetails, visitReference: String, visitOrderTypeUsed: String): VisitOrderHistory {
-    logger.info("Logging to visit_order_history table for prisoner ${dpsPrisoner.prisonerId} - logAllocationRefundedByVisitCancelled")
+  fun logAllocationRefundedByVisitEvent(
+    dpsPrisoner: PrisonerDetails,
+    visitReference: String,
+    visitOrderTypeUsed: String,
+    refundEventType: RefundEventType,
+  ): VisitOrderHistory {
+    val visitOrderHistoryType = when (refundEventType) {
+      RefundEventType.VISIT_CANCELLATION -> VisitOrderHistoryType.ALLOCATION_REFUNDED_BY_VISIT_CANCELLED
+      RefundEventType.VISIT_COMPLETION -> VisitOrderHistoryType.ALLOCATION_REFUNDED_BY_VISIT_COMPLETED
+    }
+
+    logger.info("Logging to visit_order_history table for prisoner ${dpsPrisoner.prisonerId} - logAllocationRefundedByVisit, refundEventType - $refundEventType")
     val attributes = mapOf(
       VisitOrderHistoryAttributeType.VISIT_REFERENCE to visitReference,
       VisitOrderHistoryAttributeType.VISIT_ORDER_TYPE_USED to visitOrderTypeUsed,
@@ -128,7 +146,7 @@ class VisitOrderHistoryService(
 
     return createVisitOrderHistory(
       dpsPrisoner = dpsPrisoner,
-      visitOrderHistoryType = VisitOrderHistoryType.ALLOCATION_REFUNDED_BY_VISIT_CANCELLED,
+      visitOrderHistoryType = visitOrderHistoryType,
       userName = SYSTEM_USER_ID,
       attributes = attributes,
     )
