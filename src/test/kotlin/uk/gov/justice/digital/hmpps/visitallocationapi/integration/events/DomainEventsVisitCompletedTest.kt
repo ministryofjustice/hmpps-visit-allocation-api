@@ -780,14 +780,41 @@ class DomainEventsVisitCompletedTest : EventsIntegrationTestBase() {
     val visitReference = "ab-cd-ef-gh"
     val prisonId = "HEI"
     val prisonerId = "AA123456"
-    val refundVo = false
 
     val visit = createVisitDto(visitReference, prisonerId, prisonId)
 
+    val dpsPrisoner = PrisonerDetails(prisonerId = prisonerId, lastVoAllocatedDate = LocalDate.now(), LocalDate.now())
+    dpsPrisoner.visitOrders.add(
+      VisitOrder(
+        type = VisitOrderType.VO,
+        status = VisitOrderStatus.USED,
+        createdTimestamp = LocalDateTime.now().minusDays(1),
+        visitReference = visitReference,
+        prisoner = dpsPrisoner,
+      ),
+    )
+
+    dpsPrisoner.changeLogs.add(
+      ChangeLog(
+        changeTimestamp = LocalDateTime.now().minusSeconds(1),
+        changeType = ChangeLogType.BATCH_PROCESS,
+        changeSource = ChangeLogSource.SYSTEM,
+        userId = "SYSTEM",
+        comment = "Random existing changeLog",
+        prisoner = dpsPrisoner,
+        visitOrderBalance = 2,
+        privilegedVisitOrderBalance = 1,
+        reference = UUID.randomUUID(),
+      ),
+    )
+    prisonerDetailsRepository.saveAndFlush(dpsPrisoner)
+
+    // refund VO - is set to false
     val domainEvent = createDomainEventJson(
       DomainEventType.VISIT_COMPLETED_EVENT_TYPE.value,
-      createVisitCompletedAdditionalInformationJson(visitReference, refundVo),
+      createVisitCompletedAdditionalInformationJson(visitReference, refundVo = false),
     )
+
     val publishRequest = createDomainEventPublishRequest(DomainEventType.VISIT_COMPLETED_EVENT_TYPE.value, domainEvent)
 
     // And
@@ -807,7 +834,7 @@ class DomainEventsVisitCompletedTest : EventsIntegrationTestBase() {
     await untilCallTo { domainEventsSqsClient.countMessagesOnQueue(domainEventsQueueUrl).get() } matches { it == 0 }
 
     val visitOrders = visitOrderRepository.findAll()
-    assertThat(visitOrders.size).isEqualTo(0)
+    assertThat(visitOrders.size).isEqualTo(1)
 
     val visitOrderHistoryList = visitOrderHistoryRepository.findAll()
     assertThat(visitOrderHistoryList.size).isEqualTo(0)
