@@ -41,10 +41,10 @@ class PrisonerVisitOrderRefundService(
     val dpsPrisonerDetails = prisonerDetailsService.getPrisonerDetailsWithLock(visit.prisonerId)
       ?: prisonerDetailsService.createPrisonerDetails(visit.prisonerId, LocalDate.now().minusDays(14), null)
 
-    val allocationRefundedExists = doesVisitAllocationRefundedExistForRefundType(dpsPrisonerDetails, visit, refundEventType)
+    val allocationRefundedExists = doesVisitAllocationRefundedExistForVisitReference(dpsPrisonerDetails, visit)
 
     if (allocationRefundedExists) {
-      LOG.info("Duplicate request to refund a visit order for visit ${refundEventType.desc}, (${visit.reference}) for prisoner ${dpsPrisonerDetails.prisonerId}. Exiting early.")
+      LOG.info("Request to refund an already refunded visit (${visit.reference}), refund event - ${refundEventType.desc} for prisoner ${dpsPrisonerDetails.prisonerId}. Exiting early.")
       return null
     }
 
@@ -129,10 +129,8 @@ class PrisonerVisitOrderRefundService(
 
   private fun hasPrisonerReachedVoCap(dpsPrisonerDetails: PrisonerDetails): Boolean = dpsPrisonerDetails.visitOrders.count { it.type == VisitOrderType.VO && it.status in listOf(VisitOrderStatus.AVAILABLE, VisitOrderStatus.ACCUMULATED) } >= maxAccumulatedVisitOrders
 
-  private fun doesVisitAllocationRefundedExistForRefundType(dpsPrisonerDetails: PrisonerDetails, visit: VisitDto, refundEventType: RefundEventType): Boolean = when (refundEventType) {
-    RefundEventType.VISIT_CANCELLATION -> visitOrderHistoryService.allocationRefundedByVisitCancelledExists(dpsPrisonerDetails.prisonerId, visit.reference)
-    RefundEventType.VISIT_COMPLETION -> visitOrderHistoryService.allocationRefundedByVisitCompletedExists(dpsPrisonerDetails.prisonerId, visit.reference)
-  }
+  private fun doesVisitAllocationRefundedExistForVisitReference(dpsPrisonerDetails: PrisonerDetails, visit: VisitDto): Boolean = visitOrderHistoryService.allocationRefundedByVisitCancelledExists(dpsPrisonerDetails.prisonerId, visit.reference) ||
+    visitOrderHistoryService.allocationRefundedByVisitCompletedExists(dpsPrisonerDetails.prisonerId, visit.reference)
 
   private fun getVisitAllocationRefundChangeLogForRefundType(dpsPrisonerDetails: PrisonerDetails, visit: VisitDto, refundEventType: RefundEventType): ChangeLog = when (refundEventType) {
     RefundEventType.VISIT_CANCELLATION -> changeLogService.createLogAllocationRefundedByVisitCancelled(dpsPrisonerDetails, visit.reference)
