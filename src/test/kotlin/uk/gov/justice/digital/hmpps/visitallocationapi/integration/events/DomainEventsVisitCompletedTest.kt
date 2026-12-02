@@ -105,7 +105,7 @@ class DomainEventsVisitCompletedTest : EventsIntegrationTestBase() {
     assertThat(visitOrders.filter { it.visitReference == visitReference }.size).isEqualTo(0)
 
     val changeLog = changeLogRepository.findAll().first { it.changeType == ChangeLogType.ALLOCATION_REFUNDED_BY_VISIT_COMPLETED }
-    assertThat(changeLog.comment).isEqualTo("allocated refunded as $visitReference completed")
+    assertThat(changeLog.comment).isEqualTo("allocated refunded as $visitReference completed with VO refund set to true")
 
     val visitOrderHistoryList = visitOrderHistoryRepository.findAll()
     assertThat(visitOrderHistoryList.size).isEqualTo(1)
@@ -298,7 +298,7 @@ class DomainEventsVisitCompletedTest : EventsIntegrationTestBase() {
     assertThat(negativeVisitOrders.size).isEqualTo(1)
 
     val changeLog = changeLogRepository.findAll().first { it.changeType == ChangeLogType.ALLOCATION_REFUNDED_BY_VISIT_COMPLETED }
-    assertThat(changeLog.comment).isEqualTo("allocated refunded as $visitReference completed")
+    assertThat(changeLog.comment).isEqualTo("allocated refunded as $visitReference completed with VO refund set to true")
     val visitOrderHistoryList = visitOrderHistoryRepository.findAll()
     assertThat(visitOrderHistoryList.size).isEqualTo(1)
     assertVisitOrderHistory(visitOrderHistoryList[0], prisonerId = prisonerId, comment = null, voBalance = 0, pvoBalance = 0, userName = "SYSTEM", type = VisitOrderHistoryType.ALLOCATION_REFUNDED_BY_VISIT_COMPLETED, attributes = mapOf(VISIT_REFERENCE to visitReference, VISIT_ORDER_TYPE_USED to VisitOrderType.VO.name))
@@ -379,7 +379,7 @@ class DomainEventsVisitCompletedTest : EventsIntegrationTestBase() {
     assertThat(negativeVisitOrders).allMatch { it.status == NegativeVisitOrderStatus.REPAID }
 
     val changeLog = changeLogRepository.findAll().first { it.changeType == ChangeLogType.ALLOCATION_REFUNDED_BY_VISIT_COMPLETED }
-    assertThat(changeLog.comment).isEqualTo("allocated refunded as $visitReference completed")
+    assertThat(changeLog.comment).isEqualTo("allocated refunded as $visitReference completed with VO refund set to true")
 
     val visitOrderHistoryList = visitOrderHistoryRepository.findAll()
     assertThat(visitOrderHistoryList.size).isEqualTo(1)
@@ -425,7 +425,7 @@ class DomainEventsVisitCompletedTest : EventsIntegrationTestBase() {
     assertThat(visitOrders.filter { it.status == VisitOrderStatus.AVAILABLE }.size).isEqualTo(1)
 
     val changeLog = changeLogRepository.findAll().first { it.changeType == ChangeLogType.ALLOCATION_REFUNDED_BY_VISIT_COMPLETED }
-    assertThat(changeLog.comment).isEqualTo("allocated refunded as $visitReference completed")
+    assertThat(changeLog.comment).isEqualTo("allocated refunded as $visitReference completed with VO refund set to true")
 
     val visitOrderHistoryList = visitOrderHistoryRepository.findAll()
     assertThat(visitOrderHistoryList.size).isEqualTo(1)

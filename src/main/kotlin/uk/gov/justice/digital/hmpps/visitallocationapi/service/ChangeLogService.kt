@@ -105,7 +105,7 @@ class ChangeLogService(
       changeLogType = ChangeLogType.ALLOCATION_REFUNDED_BY_VISIT_COMPLETED,
       changeLogSource = ChangeLogSource.SYSTEM,
       userId = CHANGE_LOG_SYSTEM_USER_ID,
-      comment = "allocated refunded as $visitReference completed with VO refund set to true.",
+      comment = "allocated refunded as $visitReference completed with VO refund set to true",
     )
   }
 
