@@ -966,8 +966,8 @@ class DomainEventsVisitCompletedTest : EventsIntegrationTestBase() {
 
     // And
     visitSchedulerMockServer.stubGetVisitByReference(visitReference, visit)
-    prisonerSearchMockServer.stubGetPrisonerById(prisonerId = prisonerId, null, HttpStatus.NOT_FOUND)
-    prisonerSearchMockServer.stubFindMergedPrisonerByIdentifierTypeMerged(prisonerId, listOf(AttributeSearchPrisonerDto("AA123456")), HttpStatus.OK)
+    prisonerSearchMockServer.stubGetPrisonerById(prisonerId = prisonerId, createPrisonerDto(prisonerId = prisonerId, prisonId = prisonId, inOutStatus = "IN", convictedStatus = "Convicted"))
+    prisonApiMockServer.stubGetPrisonEnabledForDps(prisonId, true)
 
     // When
     awsSnsClient.publish(publishRequest).get()
