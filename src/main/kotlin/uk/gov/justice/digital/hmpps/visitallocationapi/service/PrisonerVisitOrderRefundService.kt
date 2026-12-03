@@ -9,9 +9,11 @@ import uk.gov.justice.digital.hmpps.visitallocationapi.dto.visit.scheduler.Sessi
 import uk.gov.justice.digital.hmpps.visitallocationapi.dto.visit.scheduler.VisitDto
 import uk.gov.justice.digital.hmpps.visitallocationapi.enums.NegativeRepaymentReason
 import uk.gov.justice.digital.hmpps.visitallocationapi.enums.NegativeVisitOrderStatus
+import uk.gov.justice.digital.hmpps.visitallocationapi.enums.RefundEventType
 import uk.gov.justice.digital.hmpps.visitallocationapi.enums.TelemetryEventType
 import uk.gov.justice.digital.hmpps.visitallocationapi.enums.VisitOrderStatus
 import uk.gov.justice.digital.hmpps.visitallocationapi.enums.VisitOrderType
+import uk.gov.justice.digital.hmpps.visitallocationapi.model.entity.ChangeLog
 import uk.gov.justice.digital.hmpps.visitallocationapi.model.entity.PrisonerDetails
 import uk.gov.justice.digital.hmpps.visitallocationapi.utils.VisitOrdersUtil
 import java.time.LocalDate
@@ -34,18 +36,21 @@ class PrisonerVisitOrderRefundService(
   fun processPrisonerVisitOrderRefund(
     visit: VisitDto,
     visitOrderRestriction: SessionTemplateVisitOrderRestrictionType? = null,
+    refundEventType: RefundEventType,
   ): UUID? {
     val dpsPrisonerDetails = prisonerDetailsService.getPrisonerDetailsWithLock(visit.prisonerId)
       ?: prisonerDetailsService.createPrisonerDetails(visit.prisonerId, LocalDate.now().minusDays(14), null)
 
-    if (visitOrderHistoryService.allocationRefundedByVisitCancelledExists(dpsPrisonerDetails.prisonerId, visit.reference)) {
-      LOG.info("Duplicate request to refund a visit order for cancelled visit (${visit.reference}) for prisoner ${dpsPrisonerDetails.prisonerId}. Exiting early.")
+    val allocationRefundedExists = doesVisitAllocationRefundedExistForVisitReference(dpsPrisonerDetails, visit)
+
+    if (allocationRefundedExists) {
+      LOG.info("Request to refund an already refunded visit (${visit.reference}), refund event - ${refundEventType.desc} for prisoner ${dpsPrisonerDetails.prisonerId}. Exiting early.")
       return null
     }
 
     if (visitOrderRestriction == SessionTemplateVisitOrderRestrictionType.NONE) {
-      LOG.info("Visit cancellation (${visit.reference}) does not require a visit order refund for prisoner ${visit.prisonerId}. Logging history only.")
-      visitOrderHistoryService.logAllocationRefundedByVisitCancelled(dpsPrisonerDetails, visit.reference, "NONE")
+      LOG.info("Visit ${refundEventType.desc} for (${visit.reference}) does not require a visit order refund for prisoner ${visit.prisonerId}. Logging history only.")
+      visitOrderHistoryService.logAllocationRefundedByVisitEvent(dpsPrisonerDetails, visit.reference, "NONE", refundEventType)
       return null
     }
 
@@ -57,7 +62,7 @@ class PrisonerVisitOrderRefundService(
     if (voUsedForVisit != null) {
       if (voUsedForVisit.type == VisitOrderType.VO && hasPrisonerReachedVoCap(dpsPrisonerDetails)) {
         LOG.info("Prisoner ${dpsPrisonerDetails.prisonerId} already has the maximum number of VOs. Refund for visit ${visit.reference} will not be processed.")
-        visitOrderHistoryService.logAllocationRefundedByVisitCancelled(dpsPrisonerDetails, visit.reference, visitOrderTypeUsed.name)
+        visitOrderHistoryService.logAllocationRefundedByVisitEvent(dpsPrisonerDetails, visit.reference, visitOrderTypeUsed.name, refundEventType)
         return null
       }
 
@@ -94,7 +99,7 @@ class PrisonerVisitOrderRefundService(
 
         hasPrisonerReachedVoCap(dpsPrisonerDetails) -> {
           LOG.info("Prisoner ${dpsPrisonerDetails.prisonerId} already has the maximum number of VOs. Refund for visit ${visit.reference} will not be processed.")
-          visitOrderHistoryService.logAllocationRefundedByVisitCancelled(dpsPrisonerDetails, visit.reference, visitOrderTypeUsed.name)
+          visitOrderHistoryService.logAllocationRefundedByVisitEvent(dpsPrisonerDetails, visit.reference, visitOrderTypeUsed.name, refundEventType)
           return null
         }
 
@@ -105,12 +110,14 @@ class PrisonerVisitOrderRefundService(
       }
     }
 
-    visitOrderHistoryService.logAllocationRefundedByVisitCancelled(dpsPrisonerDetails, visit.reference, visitOrderTypeUsed.name)
-    val changeLog = changeLogService.createLogAllocationRefundedByVisitCancelled(dpsPrisonerDetails, visit.reference)
+    visitOrderHistoryService.logAllocationRefundedByVisitEvent(dpsPrisonerDetails, visit.reference, visitOrderTypeUsed.name, refundEventType)
+    val changeLog = getVisitAllocationRefundChangeLogForRefundType(dpsPrisonerDetails, visit, refundEventType)
     dpsPrisonerDetails.changeLogs.add(changeLog)
 
+    val telemetryEventType = getVisitAllocationTelemetryEventForRefundType(refundEventType)
+
     telemetryClientService.trackEvent(
-      TelemetryEventType.VO_REFUNDED_AFTER_VISIT_CANCELLATION,
+      telemetryEventType,
       mapOf(
         "visitReference" to visit.reference,
         "prisonerId" to visit.prisonerId,
@@ -121,4 +128,17 @@ class PrisonerVisitOrderRefundService(
   }
 
   private fun hasPrisonerReachedVoCap(dpsPrisonerDetails: PrisonerDetails): Boolean = dpsPrisonerDetails.visitOrders.count { it.type == VisitOrderType.VO && it.status in listOf(VisitOrderStatus.AVAILABLE, VisitOrderStatus.ACCUMULATED) } >= maxAccumulatedVisitOrders
+
+  private fun doesVisitAllocationRefundedExistForVisitReference(dpsPrisonerDetails: PrisonerDetails, visit: VisitDto): Boolean = visitOrderHistoryService.allocationRefundedByVisitCancelledExists(dpsPrisonerDetails.prisonerId, visit.reference) ||
+    visitOrderHistoryService.allocationRefundedByVisitCompletedExists(dpsPrisonerDetails.prisonerId, visit.reference)
+
+  private fun getVisitAllocationRefundChangeLogForRefundType(dpsPrisonerDetails: PrisonerDetails, visit: VisitDto, refundEventType: RefundEventType): ChangeLog = when (refundEventType) {
+    RefundEventType.VISIT_CANCELLATION -> changeLogService.createLogAllocationRefundedByVisitCancelled(dpsPrisonerDetails, visit.reference)
+    RefundEventType.VISIT_COMPLETION -> changeLogService.createLogAllocationRefundedByVisitCompleted(dpsPrisonerDetails, visit.reference)
+  }
+
+  private fun getVisitAllocationTelemetryEventForRefundType(refundEventType: RefundEventType): TelemetryEventType = when (refundEventType) {
+    RefundEventType.VISIT_CANCELLATION -> TelemetryEventType.VO_REFUNDED_AFTER_VISIT_CANCELLATION
+    RefundEventType.VISIT_COMPLETION -> TelemetryEventType.VO_REFUNDED_AFTER_VISIT_COMPLETION
+  }
 }

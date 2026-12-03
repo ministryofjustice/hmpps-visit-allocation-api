@@ -98,6 +98,17 @@ class ChangeLogService(
     )
   }
 
+  fun createLogAllocationRefundedByVisitCompleted(dpsPrisoner: PrisonerDetails, visitReference: String): ChangeLog {
+    LOG.info("Logging to change_log table for prisoner ${dpsPrisoner.prisonerId} - createLogAllocationRefundedByVisitCompleted")
+    return createChangeLog(
+      dpsPrisoner = dpsPrisoner,
+      changeLogType = ChangeLogType.ALLOCATION_REFUNDED_BY_VISIT_COMPLETED,
+      changeLogSource = ChangeLogSource.SYSTEM,
+      userId = CHANGE_LOG_SYSTEM_USER_ID,
+      comment = "allocated refunded as $visitReference completed with VO refund set to true",
+    )
+  }
+
   fun createLogAllocationForPrisonerMerge(dpsPrisoner: PrisonerDetails, newPrisonerId: String, removedPrisonerId: String): ChangeLog {
     LOG.info("Logging to change_log table for prisoner ${dpsPrisoner.prisonerId} - createLogAllocationForPrisonerMerge")
 
