@@ -80,7 +80,11 @@ class DomainEventsVisitCompletedTest : EventsIntegrationTestBase() {
 
     val domainEvent = createDomainEventJson(
       DomainEventType.VISIT_COMPLETED_EVENT_TYPE.value,
-      createVisitCompletedAdditionalInformationJson(visitReference, true),
+      createVisitCompletedAdditionalInformationJson(
+        visitReference = visitReference,
+        voRefund = true,
+        isUpdated = false,
+      ),
     )
     val publishRequest = createDomainEventPublishRequest(DomainEventType.VISIT_COMPLETED_EVENT_TYPE.value, domainEvent)
 
@@ -136,7 +140,7 @@ class DomainEventsVisitCompletedTest : EventsIntegrationTestBase() {
 
     val domainEvent = createDomainEventJson(
       DomainEventType.VISIT_COMPLETED_EVENT_TYPE.value,
-      createVisitCompletedAdditionalInformationJson(visitReference, true),
+      createVisitCompletedAdditionalInformationJson(visitReference = visitReference, voRefund = true, isUpdated = false),
     )
     val publishRequest = createDomainEventPublishRequest(DomainEventType.VISIT_COMPLETED_EVENT_TYPE.value, domainEvent)
 
@@ -179,7 +183,7 @@ class DomainEventsVisitCompletedTest : EventsIntegrationTestBase() {
 
     val domainEvent = createDomainEventJson(
       DomainEventType.VISIT_COMPLETED_EVENT_TYPE.value,
-      createVisitCompletedAdditionalInformationJson(visitReference, true),
+      createVisitCompletedAdditionalInformationJson(visitReference = visitReference, voRefund = true, isUpdated = false),
     )
     val publishRequest = createDomainEventPublishRequest(DomainEventType.VISIT_COMPLETED_EVENT_TYPE.value, domainEvent)
 
@@ -216,7 +220,7 @@ class DomainEventsVisitCompletedTest : EventsIntegrationTestBase() {
 
     val domainEvent = createDomainEventJson(
       DomainEventType.VISIT_COMPLETED_EVENT_TYPE.value,
-      createVisitCompletedAdditionalInformationJson(visitReference, true),
+      createVisitCompletedAdditionalInformationJson(visitReference = visitReference, voRefund = true, isUpdated = false),
     )
     val publishRequest = createDomainEventPublishRequest(DomainEventType.VISIT_COMPLETED_EVENT_TYPE.value, domainEvent)
 
@@ -272,7 +276,7 @@ class DomainEventsVisitCompletedTest : EventsIntegrationTestBase() {
 
     val domainEvent = createDomainEventJson(
       DomainEventType.VISIT_COMPLETED_EVENT_TYPE.value,
-      createVisitCompletedAdditionalInformationJson(visitReference, true),
+      createVisitCompletedAdditionalInformationJson(visitReference = visitReference, voRefund = true, isUpdated = false),
     )
     val publishRequest = createDomainEventPublishRequest(DomainEventType.VISIT_COMPLETED_EVENT_TYPE.value, domainEvent)
 
@@ -352,7 +356,7 @@ class DomainEventsVisitCompletedTest : EventsIntegrationTestBase() {
 
     val domainEvent = createDomainEventJson(
       DomainEventType.VISIT_COMPLETED_EVENT_TYPE.value,
-      createVisitCompletedAdditionalInformationJson(visitReference, true),
+      createVisitCompletedAdditionalInformationJson(visitReference = visitReference, voRefund = true, isUpdated = false),
     )
     val publishRequest = createDomainEventPublishRequest(DomainEventType.VISIT_COMPLETED_EVENT_TYPE.value, domainEvent)
 
@@ -402,7 +406,7 @@ class DomainEventsVisitCompletedTest : EventsIntegrationTestBase() {
 
     val domainEvent = createDomainEventJson(
       DomainEventType.VISIT_COMPLETED_EVENT_TYPE.value,
-      createVisitCompletedAdditionalInformationJson(visitReference, true),
+      createVisitCompletedAdditionalInformationJson(visitReference = visitReference, voRefund = true, isUpdated = false),
     )
     val publishRequest = createDomainEventPublishRequest(DomainEventType.VISIT_COMPLETED_EVENT_TYPE.value, domainEvent)
 
@@ -469,7 +473,7 @@ class DomainEventsVisitCompletedTest : EventsIntegrationTestBase() {
 
     val domainEvent = createDomainEventJson(
       DomainEventType.VISIT_COMPLETED_EVENT_TYPE.value,
-      createVisitCompletedAdditionalInformationJson(visitReference, true),
+      createVisitCompletedAdditionalInformationJson(visitReference = visitReference, voRefund = true, isUpdated = false),
     )
     val publishRequest = createDomainEventPublishRequest(DomainEventType.VISIT_COMPLETED_EVENT_TYPE.value, domainEvent)
 
@@ -526,7 +530,7 @@ class DomainEventsVisitCompletedTest : EventsIntegrationTestBase() {
 
     val domainEvent = createDomainEventJson(
       DomainEventType.VISIT_COMPLETED_EVENT_TYPE.value,
-      createVisitCompletedAdditionalInformationJson(visitReference, true),
+      createVisitCompletedAdditionalInformationJson(visitReference = visitReference, voRefund = true, isUpdated = false),
     )
     val publishRequest = createDomainEventPublishRequest(DomainEventType.VISIT_COMPLETED_EVENT_TYPE.value, domainEvent)
 
@@ -583,7 +587,7 @@ class DomainEventsVisitCompletedTest : EventsIntegrationTestBase() {
 
     val domainEvent = createDomainEventJson(
       DomainEventType.VISIT_COMPLETED_EVENT_TYPE.value,
-      createVisitCompletedAdditionalInformationJson(visitReference, true),
+      createVisitCompletedAdditionalInformationJson(visitReference = visitReference, voRefund = true, isUpdated = false),
     )
     val publishRequest = createDomainEventPublishRequest(DomainEventType.VISIT_COMPLETED_EVENT_TYPE.value, domainEvent)
 
@@ -637,7 +641,7 @@ class DomainEventsVisitCompletedTest : EventsIntegrationTestBase() {
 
     val domainEvent = createDomainEventJson(
       DomainEventType.VISIT_COMPLETED_EVENT_TYPE.value,
-      createVisitCompletedAdditionalInformationJson(visitReference, true),
+      createVisitCompletedAdditionalInformationJson(visitReference = visitReference, voRefund = true, isUpdated = false),
     )
     val publishRequest = createDomainEventPublishRequest(DomainEventType.VISIT_COMPLETED_EVENT_TYPE.value, domainEvent)
 
@@ -680,7 +684,7 @@ class DomainEventsVisitCompletedTest : EventsIntegrationTestBase() {
 
     val domainEvent = createDomainEventJson(
       DomainEventType.VISIT_COMPLETED_EVENT_TYPE.value,
-      createVisitCompletedAdditionalInformationJson(visitReference, true),
+      createVisitCompletedAdditionalInformationJson(visitReference = visitReference, voRefund = true, isUpdated = false),
     )
     val publishRequest = createDomainEventPublishRequest(DomainEventType.VISIT_COMPLETED_EVENT_TYPE.value, domainEvent)
 
@@ -718,7 +722,7 @@ class DomainEventsVisitCompletedTest : EventsIntegrationTestBase() {
 
     val domainEvent = createDomainEventJson(
       DomainEventType.VISIT_COMPLETED_EVENT_TYPE.value,
-      createVisitCompletedAdditionalInformationJson(visitReference, true),
+      createVisitCompletedAdditionalInformationJson(visitReference = visitReference, voRefund = true, isUpdated = false),
     )
     val publishRequest = createDomainEventPublishRequest(DomainEventType.VISIT_COMPLETED_EVENT_TYPE.value, domainEvent)
 
@@ -756,7 +760,7 @@ class DomainEventsVisitCompletedTest : EventsIntegrationTestBase() {
 
     val domainEvent = createDomainEventJson(
       DomainEventType.VISIT_COMPLETED_EVENT_TYPE.value,
-      createVisitCompletedAdditionalInformationJson(visitReference, true),
+      createVisitCompletedAdditionalInformationJson(visitReference = visitReference, voRefund = true, isUpdated = false),
     )
     val publishRequest = createDomainEventPublishRequest(DomainEventType.VISIT_COMPLETED_EVENT_TYPE.value, domainEvent)
 
@@ -814,7 +818,7 @@ class DomainEventsVisitCompletedTest : EventsIntegrationTestBase() {
     // refund VO - is set to false
     val domainEvent = createDomainEventJson(
       DomainEventType.VISIT_COMPLETED_EVENT_TYPE.value,
-      createVisitCompletedAdditionalInformationJson(visitReference, voRefund = false),
+      createVisitCompletedAdditionalInformationJson(visitReference = visitReference, voRefund = false, isUpdated = false),
     )
 
     val publishRequest = createDomainEventPublishRequest(DomainEventType.VISIT_COMPLETED_EVENT_TYPE.value, domainEvent)
@@ -890,7 +894,7 @@ class DomainEventsVisitCompletedTest : EventsIntegrationTestBase() {
 
     val domainEvent = createDomainEventJson(
       DomainEventType.VISIT_COMPLETED_EVENT_TYPE.value,
-      createVisitCompletedAdditionalInformationJson(visitReference, true),
+      createVisitCompletedAdditionalInformationJson(visitReference = visitReference, voRefund = true, isUpdated = false),
     )
     val publishRequest = createDomainEventPublishRequest(DomainEventType.VISIT_COMPLETED_EVENT_TYPE.value, domainEvent)
 
@@ -915,5 +919,71 @@ class DomainEventsVisitCompletedTest : EventsIntegrationTestBase() {
 
     val visitOrderHistoryList = visitOrderHistoryRepository.findAll()
     assertThat(visitOrderHistoryList.size).isEqualTo(1)
+  }
+
+  @Test
+  fun `when domain event visit completed is raised, but isUpdated is true, no processing occurs`() {
+    // Given
+    val visitReference = "ab-cd-ef-gh"
+    val prisonId = "HEI"
+    val prisonerId = "AA123456"
+
+    val visit = createVisitDto(visitReference, prisonerId, prisonId)
+
+    val dpsPrisoner = PrisonerDetails(prisonerId = prisonerId, lastVoAllocatedDate = LocalDate.now(), LocalDate.now())
+    dpsPrisoner.visitOrders.add(
+      VisitOrder(
+        type = VisitOrderType.VO,
+        status = VisitOrderStatus.USED,
+        createdTimestamp = LocalDateTime.now().minusDays(1),
+        visitReference = visitReference,
+        prisoner = dpsPrisoner,
+      ),
+    )
+
+    dpsPrisoner.changeLogs.add(
+      ChangeLog(
+        changeTimestamp = LocalDateTime.now().minusSeconds(1),
+        changeType = ChangeLogType.BATCH_PROCESS,
+        changeSource = ChangeLogSource.SYSTEM,
+        userId = "SYSTEM",
+        comment = "Random existing changeLog",
+        prisoner = dpsPrisoner,
+        visitOrderBalance = 2,
+        privilegedVisitOrderBalance = 1,
+        reference = UUID.randomUUID(),
+      ),
+    )
+    prisonerDetailsRepository.saveAndFlush(dpsPrisoner)
+
+    // isUpdated - is set to false
+    val domainEvent = createDomainEventJson(
+      DomainEventType.VISIT_COMPLETED_EVENT_TYPE.value,
+      createVisitCompletedAdditionalInformationJson(visitReference = visitReference, voRefund = true, isUpdated = true),
+    )
+
+    val publishRequest = createDomainEventPublishRequest(DomainEventType.VISIT_COMPLETED_EVENT_TYPE.value, domainEvent)
+
+    // And
+    visitSchedulerMockServer.stubGetVisitByReference(visitReference, visit)
+    prisonerSearchMockServer.stubGetPrisonerById(prisonerId = prisonerId, null, HttpStatus.NOT_FOUND)
+    prisonerSearchMockServer.stubFindMergedPrisonerByIdentifierTypeMerged(prisonerId, listOf(AttributeSearchPrisonerDto("AA123456")), HttpStatus.OK)
+
+    // When
+    awsSnsClient.publish(publishRequest).get()
+
+    await untilAsserted { verify(domainEventListenerSpy, times(1)).processMessage(any()) }
+    await untilAsserted { verify(domainEventListenerServiceSpy, times(1)).handleMessage(any()) }
+    await untilAsserted { verify(prisonerVisitOrderRefundService, times(0)).processPrisonerVisitOrderRefund(any(), anyOrNull(), any()) }
+    await untilAsserted { verify(changeLogService, times(0)).createLogAllocationRefundedByVisitCompleted(any(), any()) }
+    await untilAsserted { verify(snsService, times(0)).sendPrisonAllocationAdjustmentCreatedEvent(any()) }
+
+    await untilCallTo { domainEventsSqsClient.countMessagesOnQueue(domainEventsQueueUrl).get() } matches { it == 0 }
+
+    val visitOrders = visitOrderRepository.findAll()
+    assertThat(visitOrders.size).isEqualTo(1)
+
+    val visitOrderHistoryList = visitOrderHistoryRepository.findAll()
+    assertThat(visitOrderHistoryList.size).isEqualTo(0)
   }
 }

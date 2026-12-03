@@ -9,4 +9,6 @@ data class VisitCompletedInfo(
   val visitType: String? = null,
 
   val voRefund: Boolean,
+
+  val isUpdated: Boolean,
 )

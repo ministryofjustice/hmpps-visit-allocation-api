@@ -32,6 +32,11 @@ class VisitCompletedEventHandler(
       return
     }
 
+    if (additionalInfo.isUpdated) {
+      LOG.info("Attendance for visit {} resubmitted, skipping processing", additionalInfo.reference)
+      return
+    }
+
     if (!additionalInfo.voRefund) {
       LOG.info("Refund VO flag for visit - {} is false, skipping processing", additionalInfo.reference)
       return

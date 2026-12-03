@@ -82,7 +82,7 @@ class VisitDomainEventsTest {
     val visitType = "SOCIAL_VIDEO"
 
     if (eventType == DomainEventType.VISIT_COMPLETED_EVENT_TYPE) {
-      consume(eventType, visitType, voRefund = true)
+      consume(eventType, visitType, voRefund = true, isUpdated = false)
     } else {
       consume(eventType, visitType)
     }
@@ -127,7 +127,7 @@ class VisitDomainEventsTest {
     }
 
     if (eventType == DomainEventType.VISIT_COMPLETED_EVENT_TYPE) {
-      consume(eventType, visitType, voRefund = true)
+      consume(eventType, visitType, voRefund = true, isUpdated = false)
     } else {
       consume(eventType, visitType)
     }
@@ -143,7 +143,7 @@ class VisitDomainEventsTest {
     verify(snsService).sendPrisonAllocationAdjustmentCreatedEvent(changeLog)
   }
 
-  private fun consume(eventType: DomainEventType, visitType: String?, voRefund: Boolean? = null) {
+  private fun consume(eventType: DomainEventType, visitType: String?, voRefund: Boolean? = null, isUpdated: Boolean? = null) {
     val additionalInformation = mutableMapOf<String, Any>("reference" to visit.reference, "eventAuditId" to 123)
     if (visitType != null) {
       additionalInformation["visitType"] = visitType
@@ -151,6 +151,10 @@ class VisitDomainEventsTest {
 
     if (voRefund != null) {
       additionalInformation["voRefund"] = voRefund
+    }
+
+    if (isUpdated != null) {
+      additionalInformation["isUpdated"] = isUpdated
     }
 
     val message = TestObjectMapper.mapper.writeValueAsString(
